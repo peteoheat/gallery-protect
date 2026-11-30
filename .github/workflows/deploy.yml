@@ -22,10 +22,11 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 22
-          cache: npm
 
+      # No package-lock.json is committed, so `npm ci` and the npm cache
+      # would fail. Switch to `npm ci` + `cache: npm` once a lockfile exists.
       - name: Install dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Generate Wrangler configuration
         env:

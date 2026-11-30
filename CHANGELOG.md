@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- GitHub Actions deploy installs with `npm install` (no lockfile is committed, so `npm ci` failed).
+
 ## 1.0.0 - 2026-10-08
 
 - Initial reusable Wrangler deployment package.
