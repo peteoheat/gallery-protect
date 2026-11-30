@@ -16,7 +16,7 @@ There are no tests or linter. Sanity check syntax with `node --check src/index.j
 
 - `src/index.js` holds everything: routing, PBKDF2 hashing, HMAC session cookies, password page, R2 serving.
 - Request flow: method must be GET/HEAD → host must be in `env.DOMAIN_NAMES` (comma-separated, `www.` stripped) → bucket is `env.GALLERY_BUCKET`.
-- Paths: `/` serves `index.html`; root-level files (no `/`) are public; `/<event>/<file>` is protected (default file `gallery.html`). `.secrets` is always 404; `..` is rejected.
+- Paths: `/` (no query string) shows an event + password form that redirects to `/<event>/?key=...`; `/?...` with a query string serves the bucket's `index.html`; root-level files (no `/`) are public; `/<event>/<file>` is protected (default file `gallery.html`). `.secrets` is always 404; `..` is rejected.
 - Auth: event password lives in R2 object `<event>/.secrets`. Plaintext is auto-migrated to `PBKDF2$100000$<salt>$<hash>` on first successful login. `?key=` login sets an `eventAuth` cookie (signed with `AUTH_SECRET`, HttpOnly/Secure/SameSite=Lax, path-scoped to the event, 7 days) and 302s to the URL without `key`.
 - PBKDF2 iterations are capped at 100000 (Workers runtime limit) — don't raise them.
 - All responses are `no-store`; keep it that way for protected content.

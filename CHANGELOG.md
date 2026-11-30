@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Bare domain `/` now shows an event + password form (redirects to `/<event>/?key=...`); `index.html` is served only when a query string is present.
 - GitHub Actions deploy installs with `npm install` (no lockfile is committed, so `npm ci` failed).
 
 ## 1.0.0 - 2026-10-08

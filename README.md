@@ -16,7 +16,7 @@ Gallery Protect is designed for event/photo galleries where the gallery itself i
 - Signed, HttpOnly, Secure, SameSite=Lax session cookies
 - Password removed from the browser URL after successful `?key=` authentication
 - Multiple domains served from one bucket via the `DOMAIN_NAMES` list
-- Public root `index.html` and root-level assets
+- Bare domain shows an event + password form; root `index.html` (served when a query string is present) and root-level assets are public
 - Blocks direct access to `.secrets`
 - Blocks path traversal
 - No password or `AUTH_SECRET` stored in source control

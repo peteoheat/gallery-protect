@@ -62,7 +62,27 @@ async function handleRequest(request, env) {
   const pathParts = pathname.split("/");
   if (pathParts.includes("..")) return new Response("Bad Request", { status: 400 });
 
-  if (pathname === "/") return serveObject(bucket, "index.html", request);
+  if (pathname === "/") {
+    // Bare domain: event + password form. Submitting it redirects to /<event>/?key=...
+    const eventParam = url.searchParams.get("event");
+    if (eventParam !== null) {
+      const event = eventParam.trim();
+      if (!event || event.includes("/") || event.includes("\\") || event.startsWith(".")) {
+        return entryPage("Please enter a valid event name.");
+      }
+      const target = new URL(`/${encodeURIComponent(event)}/`, url);
+      const key = url.searchParams.get("key");
+      if (key) target.searchParams.set("key", key);
+      return new Response(null, {
+        status: 302,
+        headers: { Location: target.toString(), "Cache-Control": "no-store, no-cache, must-revalidate" },
+      });
+    }
+    // No query string: show the form. With a query string, keep serving the
+    // bucket's index.html (e.g. an image viewer opened as /?img=...).
+    if (!url.search) return entryPage();
+    return serveObject(bucket, "index.html", request);
+  }
 
   const relativePath = pathname.replace(/^\/+/, "");
 
@@ -284,6 +304,47 @@ async function serveObject(bucket, key, request) {
 
   if (request.method === "HEAD") return new Response(null, { status: 200, headers });
   return new Response(object.body, { status: 200, headers });
+}
+
+function entryPage(message = "") {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private Gallery</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f5f5f5;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}
+.container{background:#fff;padding:40px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.15);width:min(90%,400px);text-align:center}
+input{width:100%;box-sizing:border-box;padding:12px;margin:10px 0;font-size:18px}
+button{padding:12px 24px;font-size:16px;cursor:pointer;margin-top:10px}
+.error{color:#b00020}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Private Gallery</h1>
+<p>Enter your event name and password.</p>
+${message ? `<p class="error">${escapeHtml(message)}</p>` : ""}
+<form method="GET" action="/">
+<input type="text" name="event" placeholder="Event name" autocapitalize="none" autocorrect="off" required autofocus>
+<input type="password" name="key" placeholder="Password" autocomplete="current-password" required>
+<button type="submit">Enter Gallery</button>
+</form>
+</div>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store, no-cache, must-revalidate",
+      "Pragma": "no-cache",
+      "Expires": "0",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
 }
 
 function passwordPage(eventName) {
