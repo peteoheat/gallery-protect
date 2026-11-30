@@ -15,7 +15,7 @@ Gallery Protect is designed for event/photo galleries where the gallery itself i
 - 100,000 PBKDF2 iterations for compatibility with the Cloudflare Workers runtime
 - Signed, HttpOnly, Secure, SameSite=Lax session cookies
 - Password removed from the browser URL after successful `?key=` authentication
-- Multiple domains served from one bucket via the `DOMAIN_NAMES` list
+- Multiple domains, each mapped to its own R2 bucket (or several domains sharing one) via `DOMAIN_BUCKETS`
 - Bare domain shows an event + password form; root `index.html` (served when a query string is present) and root-level assets are public
 - Blocks direct access to `.secrets`
 - Blocks path traversal
@@ -138,7 +138,7 @@ Generate your local deployment configuration:
 npm run configure
 ```
 
-The command creates `wrangler.jsonc` containing your R2 bucket names and optional custom domains. That file is deliberately ignored by Git because it is deployment-specific.
+The command asks for your sites as `domain=bucket` pairs, for example `myparty.photos=pibooth-1,myselfie.pictures=partyselfie`, and creates `wrangler.jsonc` containing the R2 buckets and custom domains. That file is deliberately ignored by Git because it is deployment-specific.
 
 Create the Worker secret:
 
@@ -180,19 +180,15 @@ This separation keeps the open-source repository reusable while allowing each de
 
 ## Required bindings
 
-The Worker expects this R2 binding:
-
-| Binding | Purpose |
-|---|---|
-| `GALLERY_BUCKET` | R2 bucket holding all event galleries |
-
-and this variable:
+The Worker expects one R2 binding per bucket (generated as `BUCKET_<NAME>`, e.g. `BUCKET_PIBOOTH_1`) and this variable:
 
 | Variable | Purpose |
 |---|---|
-| `DOMAIN_NAMES` | Comma-separated list of hostnames the Worker serves (others get 400) |
+| `DOMAIN_BUCKETS` | JSON map of hostname to R2 binding name, e.g. `{"myparty.photos":"BUCKET_PIBOOTH_1","myselfie.pictures":"BUCKET_PARTYSELFIE"}`. Hostnames not listed get 400. |
 
-The binding name is not necessarily the R2 bucket name. You can point it at any bucket when generating your deployment configuration.
+Each domain only ever reads its own bucket, and each bucket holds one subfolder (prefix) per event. `npm run configure` and the CI script generate the bindings and map for you.
+
+Legacy configuration (a single `GALLERY_BUCKET` binding plus a comma-separated `DOMAIN_NAMES` variable) still works when `DOMAIN_BUCKETS` is not set.
 
 The Worker also requires this secret:
 
@@ -223,14 +219,13 @@ The API token should have the minimum permissions required to deploy the Worker 
 
 ### GitHub variables
 
-Add these repository variables:
+Add this repository variable:
 
 ```text
-GALLERY_R2_BUCKET
-GALLERY_DOMAIN_NAMES
+GALLERY_SITES
 ```
 
-`GALLERY_DOMAIN_NAMES` is a comma-separated list, for example `myselfie.pictures,myparty.photos`.
+`GALLERY_SITES` is a comma-separated list of `domain=bucket` pairs, for example `myparty.photos=pibooth-1,myselfie.pictures=partyselfie`.
 
 Do not put `AUTH_SECRET` in repository variables. It remains a Cloudflare Worker secret.
 

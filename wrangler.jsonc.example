@@ -9,19 +9,27 @@
   },
 
   "vars": {
-    "DOMAIN_NAMES": "gallery.example.com"
+    "DOMAIN_BUCKETS": "{\"gallery.example.com\":\"BUCKET_YOUR_R2_BUCKET\",\"other.example.com\":\"BUCKET_OTHER_R2_BUCKET\"}"
   },
 
   "r2_buckets": [
     {
-      "binding": "GALLERY_BUCKET",
+      "binding": "BUCKET_YOUR_R2_BUCKET",
       "bucket_name": "YOUR_R2_BUCKET"
+    },
+    {
+      "binding": "BUCKET_OTHER_R2_BUCKET",
+      "bucket_name": "OTHER_R2_BUCKET"
     }
   ],
 
   "routes": [
     {
       "pattern": "gallery.example.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "other.example.com",
       "custom_domain": true
     }
   ]

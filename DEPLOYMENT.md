@@ -30,10 +30,9 @@ Create these GitHub repository secrets:
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
 
-Create these repository variables:
+Create this repository variable:
 
-- `GALLERY_R2_BUCKET`
-- `GALLERY_DOMAIN_NAMES` (comma-separated list of domains)
+- `GALLERY_SITES` (comma-separated `domain=bucket` pairs, e.g. `myparty.photos=pibooth-1,myselfie.pictures=partyselfie`)
 
 The Worker secret `AUTH_SECRET` must already exist on the Cloudflare Worker.
 

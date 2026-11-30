@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Each domain can use its own R2 bucket: new `DOMAIN_BUCKETS` var (domain → binding) and one binding per bucket. CI now reads a single `GALLERY_SITES` variable (`domain=bucket,...`) instead of `GALLERY_R2_BUCKET` / `GALLERY_DOMAIN_NAMES`; `npm run configure` asks for `domain=bucket` pairs. The old `GALLERY_BUCKET` + `DOMAIN_NAMES` setup still works as a fallback.
 - Bare domain `/` now shows an event + password form (redirects to `/<event>/?key=...`); `index.html` is served only when a query string is present.
 - GitHub Actions deploy installs with `npm install` (no lockfile is committed, so `npm ci` failed).
 

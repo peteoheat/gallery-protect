@@ -34,15 +34,34 @@ async function handleRequest(request, env) {
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase().replace(/^www\./, "");
 
-  const allowedHosts = (env.DOMAIN_NAMES || "")
-    .split(",")
-    .map((d) => d.trim().toLowerCase().replace(/^www\./, ""))
-    .filter(Boolean);
-  if (!allowedHosts.includes(host)) {
+  // DOMAIN_BUCKETS: JSON map of domain -> R2 binding name (one bucket per domain).
+  // Legacy fallback: DOMAIN_NAMES list, all served from the GALLERY_BUCKET binding.
+  let bindingName;
+  if (env.DOMAIN_BUCKETS) {
+    let map;
+    try {
+      map = JSON.parse(env.DOMAIN_BUCKETS);
+    } catch {
+      return new Response("Gallery Worker configuration error: DOMAIN_BUCKETS is not valid JSON.", {
+        status: 500,
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+      });
+    }
+    for (const [domain, binding] of Object.entries(map)) {
+      if (domain.toLowerCase().replace(/^www\./, "") === host) bindingName = binding;
+    }
+  } else {
+    const allowedHosts = (env.DOMAIN_NAMES || "")
+      .split(",")
+      .map((d) => d.trim().toLowerCase().replace(/^www\./, ""))
+      .filter(Boolean);
+    if (allowedHosts.includes(host)) bindingName = "GALLERY_BUCKET";
+  }
+  if (!bindingName) {
     return new Response("Unknown gallery domain.", { status: 400 });
   }
 
-  const bucket = env.GALLERY_BUCKET;
+  const bucket = env[bindingName];
   if (!bucket) {
     return new Response("Gallery Worker configuration error: R2 bucket binding is missing.", {
       status: 500,

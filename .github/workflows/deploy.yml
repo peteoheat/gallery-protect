@@ -30,8 +30,7 @@ jobs:
 
       - name: Generate Wrangler configuration
         env:
-          R2_BUCKET: ${{ vars.GALLERY_R2_BUCKET }}
-          DOMAIN_NAMES: ${{ vars.GALLERY_DOMAIN_NAMES }}
+          SITES: ${{ vars.GALLERY_SITES }}
         run: node scripts/configure-ci.mjs
 
       - name: Deploy Worker

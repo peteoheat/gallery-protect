@@ -15,7 +15,7 @@ There are no tests or linter. Sanity check syntax with `node --check src/index.j
 ## Architecture
 
 - `src/index.js` holds everything: routing, PBKDF2 hashing, HMAC session cookies, password page, R2 serving.
-- Request flow: method must be GET/HEAD → host must be in `env.DOMAIN_NAMES` (comma-separated, `www.` stripped) → bucket is `env.GALLERY_BUCKET`.
+- Request flow: method must be GET/HEAD → host (`www.` stripped) must be a key in `env.DOMAIN_BUCKETS` (JSON map domain → R2 binding name) → bucket is `env[binding]`, so each domain has its own bucket. Legacy fallback when `DOMAIN_BUCKETS` is unset: `env.DOMAIN_NAMES` list + single `GALLERY_BUCKET`.
 - Paths: `/` (no query string) shows an event + password form that redirects to `/<event>/?key=...`; `/?...` with a query string serves the bucket's `index.html`; root-level files (no `/`) are public; `/<event>/<file>` is protected (default file `gallery.html`). `.secrets` is always 404; `..` is rejected.
 - Auth: event password lives in R2 object `<event>/.secrets`. Plaintext is auto-migrated to `PBKDF2$100000$<salt>$<hash>` on first successful login. `?key=` login sets an `eventAuth` cookie (signed with `AUTH_SECRET`, HttpOnly/Secure/SameSite=Lax, path-scoped to the event, 7 days) and 302s to the URL without `key`.
 - PBKDF2 iterations are capped at 100000 (Workers runtime limit) — don't raise them.
@@ -23,9 +23,9 @@ There are no tests or linter. Sanity check syntax with `node --check src/index.j
 
 ## Configuration
 
-- `wrangler.jsonc` is generated and gitignored; `wrangler.jsonc.example` is the template. Keep `configure.mjs`, `configure-ci.mjs` and the example in sync when changing bindings/vars.
-- Bindings/vars: R2 `GALLERY_BUCKET`, var `DOMAIN_NAMES`, secret `AUTH_SECRET` (set via `npx wrangler secret put AUTH_SECRET`, never committed).
-- CI (`.github/workflows/deploy.yml`) deploys on push to `main`, building `wrangler.jsonc` from repo variables `GALLERY_R2_BUCKET` and `GALLERY_DOMAIN_NAMES`, plus secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`.
+- `wrangler.jsonc` is generated and gitignored; `wrangler.jsonc.example` is the template. Keep `build-config.mjs` (shared by `configure.mjs` and `configure-ci.mjs`) and the example in sync when changing bindings/vars.
+- Bindings/vars: one R2 binding per bucket (`BUCKET_<NAME>`), var `DOMAIN_BUCKETS`, secret `AUTH_SECRET` (set via `npx wrangler secret put AUTH_SECRET`, never committed).
+- CI (`.github/workflows/deploy.yml`) deploys on push to `main`, building `wrangler.jsonc` from repo variable `GALLERY_SITES` (`domain=bucket,domain=bucket`), plus secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`.
 
 ## Cautions
 
