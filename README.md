@@ -97,6 +97,8 @@ On the first successful password login, Gallery Protect replaces that plaintext 
 PBKDF2$100000$<salt>$<hash>
 ```
 
+You can also upload a ready-made hash in the same `PBKDF2$100000$<salt>$<hash>` format, and the Worker accepts it as-is. The [pibooth-gallery](https://github.com/peteoheat/pibooth-gallery) plugin (v1.5.0+) does this: it hashes the `gallery_secret` from `pibooth.cfg`, replaces the plain text there with the hash, and writes only the hash to `.secrets`, so the plaintext password is never stored. Visitors still enter the plain password, not the hash. The iteration count must not exceed 100000, or the Worker rejects the hash.
+
 Do not expose or publish `.secrets`.
 
 ## Password links
@@ -284,7 +286,7 @@ Local R2 development may require additional Wrangler R2 configuration or remote 
 
 ### Event passwords
 
-New event passwords are initially accepted in plaintext only so the Worker can migrate the existing `.secrets` format. After the first successful authentication the object is replaced with a PBKDF2 hash.
+New event passwords are initially accepted in plaintext only so the Worker can migrate the existing `.secrets` format. After the first successful authentication the object is replaced with a PBKDF2 hash. Tools that upload a pre-computed hash instead, such as pibooth-gallery v1.5.0+, never put the plaintext password in `.secrets` at all.
 
 ### Session cookie
 
